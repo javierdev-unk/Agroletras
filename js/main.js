@@ -156,31 +156,56 @@ function showAILoading(isVisible) {
 }
 
 // Responsive Scaling Logic
+// Responsive Scaling Logic
 function adjustScale() {
     const app = document.getElementById('app');
     if (!app) return;
 
-    const baseWidth = 1350; // Base width including borders and margins
-    const baseHeight = 850; // Base height including borders and margins
+    const baseWidth = 1300;
+    const baseHeight = 800;
+    const padding = 20;
 
-    const padding = 20; // Safety margin
-    const availableWidth = window.innerWidth - padding;
-    const availableHeight = window.innerHeight - padding;
+    // Use visualViewport if available for better mobile support
+    let availableWidth = window.innerWidth;
+    let availableHeight = window.innerHeight;
 
-    const scaleX = availableWidth / baseWidth;
-    const scaleY = availableHeight / baseHeight;
+    if (window.visualViewport) {
+        availableWidth = window.visualViewport.width;
+        availableHeight = window.visualViewport.height;
+    }
 
-    // Choose the smaller scale factor to ensure it fits both ways
+    const width = availableWidth - padding;
+    const height = availableHeight - padding;
+
+    const scaleX = width / baseWidth;
+    const scaleY = height / baseHeight;
+
+    // Use the smaller scale to fit entirely
     let scale = Math.min(scaleX, scaleY);
 
-    // Apply scale
-    app.style.transform = `scale(${scale})`;
-    app.style.transformOrigin = 'center center';
+    // Limit max scale to avoid pixelation if desired, or remove to fill large screens
+    // scale = Math.min(scale, 1.2); 
+
+    // Apply scale and ensure centering
+    app.style.transform = `translate(-50%, -50%) scale(${scale})`;
+
+    // Explicitly set top/left if using visualViewport to handle potential shifts (though fixed css handles most)
+    if (window.visualViewport) {
+        // On some devices, viewport offset might be needed if not using position: fixed properly
+        // But with position: fixed and top: 50% left: 50%, it should stay centered relative to the layout viewport
+        // We force a redraw/recalc just in case
+        app.style.top = '50%';
+        app.style.left = '50%';
+    }
 }
 
 // Global Event Listeners
 window.addEventListener('resize', adjustScale);
 window.addEventListener('load', adjustScale);
+if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', adjustScale);
+    window.visualViewport.addEventListener('scroll', adjustScale); // Handle scroll too just in case
+}
 
 // Global Click Sound
 document.addEventListener('click', (e) => {

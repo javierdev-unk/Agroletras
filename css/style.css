@@ -55,27 +55,45 @@ textarea {
     -webkit-user-select: text;
 }
 
+html,
+body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    /* Prevent scrolling explicitly */
+    margin: 0;
+    padding: 0;
+}
+
 body {
     font-family: var(--font-main);
     background-image: url('../assets/images/fondo_navegador.png');
-    /* Ajustes para textura de cÃ©sped (Pixel Art) */
+    /* Ajustes para textura de césped (Pixel Art) */
     background-size: 512px;
-    /* TamaÃ±o del patrÃ³n para que se vean los pÃ­xeles */
+    /* Tamaño del patrón para que se vean los píxeles */
     background-position: top left;
-    background-attachment: fixed;
     background-repeat: repeat;
     /* Repetir para crear un campo */
     color: var(--text-color);
-    min-height: 100vh;
+    width: 100vw;
+    height: 100dvh;
+    /* Dynamic viewport height for mobile */
+    min-height: 100dvh;
     display: flex;
     justify-content: center;
     align-items: center;
-    overflow-x: hidden;
+    position: fixed;
+    /* Lock body to viewport */
+    top: 0;
+    left: 0;
 }
 
 #app {
     width: 1300px;
-    min-height: 800px;
+    height: 800px;
+    /* Fixed height for consistent aspect ratio */
+    min-height: 0;
+    /* Override previous min-height */
     background: url('../assets/images/fondo_contenedor.jpg');
     background-size: cover;
     background-position: center;
@@ -83,13 +101,20 @@ body {
     border: 8px solid var(--brown-dark);
     box-shadow: 0 0 0 4px #000, var(--shadow);
     padding: 2rem;
-    position: relative;
+    position: fixed;
+    /* Fixed position is more stable for centering than absolute on mobile */
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    /* Center strictly */
+    /* Initial centering */
     overflow: hidden;
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    transition: transform 0.2s ease-out;
+    transition: transform 0.1s linear;
+    /* Faster transition for resize */
     flex-shrink: 0;
 }
 
@@ -102,6 +127,24 @@ body {
     height: 100%;
     transition: opacity 0.3s ease;
     text-align: center;
+}
+
+.btn-back {
+    font-size: 1rem;
+    position: absolute;
+    /* Changed to absolute to float top-left */
+    top: 2rem;
+    left: 2rem;
+    background: var(--bg-cream);
+    color: var(--brown-dark);
+    padding: 0.8rem 1.5rem;
+    border: 4px solid var(--brown-dark);
+    border-radius: 25px;
+    box-shadow: 0 5px 0 var(--brown-dark);
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    z-index: 10;
 }
 
 .screen.hidden {
@@ -304,20 +347,7 @@ button {
     text-shadow: 1px 1px 0 var(--brown-dark);
 }
 
-.btn-back {
-    font-size: 1rem;
-    align-self: flex-start;
-    background: var(--bg-cream);
-    color: var(--brown-dark);
-    padding: 0.8rem 1.5rem;
-    margin-bottom: 1rem;
-    border: 4px solid var(--brown-dark);
-    border-radius: 25px;
-    box-shadow: 0 5px 0 var(--brown-dark);
-    display: flex;
-    align-items: center;
-    gap: 0.8rem;
-}
+
 
 .btn-back:hover {
     background: white;
@@ -325,13 +355,21 @@ button {
     box-shadow: 0 2px 0 var(--brown-dark);
 }
 
-.form-group {
+#ai-setup-screen .subtitle {
     margin-bottom: 1rem;
+    /* Reduced from 2rem */
+}
+
+.form-group {
+    margin-bottom: 0.8rem;
+    /* Reduced from 1rem */
     width: 100%;
-    max-width: 320px;
+    max-width: 400px;
+    /* Slight increase for better text fit */
     text-align: left;
     background: rgba(243, 229, 171, 0.9);
-    padding: 1rem;
+    padding: 0.8rem;
+    /* Reduced from 1rem */
     border: 3px solid var(--brown-dark);
     border-radius: 20px;
 }
@@ -1099,6 +1137,7 @@ select {
 .volume-slider::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
+    /* Standard property */
     width: 20px;
     height: 20px;
     background: transparent;
