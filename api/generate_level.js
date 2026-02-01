@@ -39,9 +39,23 @@ export default async function handler(req, res) {
     const configSettings = difficultyMap[difficulty] || difficultyMap['facil'];
     const count = configSettings.count;
 
-    const prompt = `Genera un JSON con ${count} palabras sobre "${topic}". 
-    Formato: {"words": [{"word": "PALABRA", "fact": "Dato curioso educativo y breve sobre la palabra."}]}. 
-    Max 12 letras, sin espacios, en español. ${usedWords ? 'Evita: ' + usedWords : ''}`;
+    const prompt = `
+    Actúa como un profesor experto en agricultura. Genera un nivel de sopa de letras sobre el tema: "${topic}".
+    
+    Requisitos estrictos:
+    1. Genera exactamente ${count} palabras relacionadas.
+    2. Las palabras deben tener máximo 12 letras, en mayúsculas, sin tildes, sin espacios (usa _ si es necesario).
+    3. Para CADA palabra, genera un "fact" (dato curioso) educativo, interesante y breve (máximo 20 palabras).
+    4. NO repitas estas palabras: ${usedWords ? usedWords : 'ninguna'}.
+    
+    Responde SOLAMENTE con este formato JSON válido:
+    {
+      "words": [
+        { "word": "EJEMPLO", "fact": "Dato curioso sobre el ejemplo." },
+        ...
+      ]
+    }
+    `;
 
     const payload = {
         model: "deepseek/deepseek-chat",

@@ -2,8 +2,8 @@
 const fs = require('fs');
 const path = require('path');
 
-const dataPath = 'd:/[GENERAL]/Antigravity archivos/Agroletras-2.0/data.js';
-const factsPath = 'd:/[GENERAL]/Antigravity archivos/Agroletras-2.0/word_facts.js';
+const dataPath = path.join(__dirname, 'data.js');
+const factsPath = path.join(__dirname, 'word_facts.js');
 
 const dataContent = fs.readFileSync(dataPath, 'utf8');
 const factsContent = fs.readFileSync(factsPath, 'utf8');

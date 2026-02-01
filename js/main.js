@@ -331,10 +331,10 @@ function renderDifficultyMenu() {
     if (currentMode === 'educational') {
         title.textContent = 'Selecciona Nivel Académico';
         const levels = [
-            { id: 'primaria', label: 'Primaria 🍎' },
-            { id: 'secundaria', label: 'Secundaria 🚜' },
-            { id: 'preparatoria', label: 'Preparatoria 🧬' },
-            { id: 'universidad', label: 'Universidad 🎓' }
+            { id: 'primaria', label: 'Primaria' },
+            { id: 'secundaria', label: 'Secundaria' },
+            { id: 'preparatoria', label: 'Preparatoria' },
+            { id: 'universidad', label: 'Universidad' }
         ];
 
         levels.forEach(lvl => {
@@ -350,10 +350,10 @@ function renderDifficultyMenu() {
     } else {
         title.textContent = 'Selecciona Dificultad';
         const difficulties = [
-            { id: 'facil', label: 'Fácil 🌱' },
-            { id: 'medio', label: 'Medio 🌿' },
-            { id: 'dificil', label: 'Difícil 🌳' },
-            { id: 'experto', label: 'Experto 🔬' }
+            { id: 'facil', label: 'Fácil' },
+            { id: 'medio', label: 'Medio' },
+            { id: 'dificil', label: 'Difícil' },
+            { id: 'experto', label: 'Experto ' }
         ];
 
         difficulties.forEach(diff => {
@@ -375,10 +375,10 @@ function renderSubDifficultyMenu() {
     title.textContent = `Dificultad (${currentAcademicLevel})`;
 
     const difficulties = [
-        { id: 'facil', label: 'Fácil (Simples) 🌱' },
-        { id: 'medio', label: 'Medio (Técnicas) 🌿' },
-        { id: 'dificil', label: 'Difícil (Avanzadas) 🌳' },
-        { id: 'experto', label: 'Experto (Científicas) 🔬' }
+        { id: 'facil', label: 'Fácil (Simples)' },
+        { id: 'medio', label: 'Medio (Técnicas)' },
+        { id: 'dificil', label: 'Difícil (Avanzadas)' },
+        { id: 'experto', label: 'Experto (Científicas)' }
     ];
 
     difficulties.forEach(diff => {
@@ -750,12 +750,26 @@ function updateUI(state) {
 function showFact(word) {
     if (!settings.showFacts) return;
 
-    const fact = WORD_FACTS[word];
-    if (fact) {
-        ui.factWord.textContent = word.replace(/_/g, ' ');
-        ui.factText.textContent = fact;
-        ui.factModal.classList.remove('hidden');
+    // 1. Buscar en el diccionario estático o en los cargados por la IA
+    let fact = WORD_FACTS[word] || WORD_FACTS[word.toUpperCase()];
+
+    // 2. Fallback de emergencia si no existe el dato
+    if (!fact) {
+        console.warn(`Falta dato curioso para: ${word}`);
+        // Datos genéricos según el contexto agrícola si falta el específico
+        const genericFacts = [
+            "Es un elemento fundamental en el ecosistema agrícola.",
+            "Juega un papel vital en la producción de alimentos.",
+            "Su manejo adecuado es clave para la agricultura sostenible.",
+            "Es un término esencial que todo agrónomo debe conocer."
+        ];
+        fact = genericFacts[Math.floor(Math.random() * genericFacts.length)];
     }
+
+    // 3. Mostrar Modal
+    ui.factWord.textContent = word.replace(/_/g, ' ');
+    ui.factText.textContent = fact;
+    ui.factModal.classList.remove('hidden');
 }
 
 function renderGrid(grid) {
@@ -1060,8 +1074,8 @@ async function handleGameOver(finalTime) {
                             // 4. Iniciar Juego ("¡YA!")
                             startGame(nextConfig, false); // false porque ya hicimos el countdown manual
                         } else {
-                            // Si cancela, volver a mostrar resultados
-                            showRankingResults(time);
+                            // Si cancela, volver a mostrar resultados CON LOS PARÁMETROS ORIGINALES
+                            showRankingResults(time, actualRank, replaced);
                         }
                     });
                     // Abrir siempre limpio para nuevo registro
@@ -1241,7 +1255,15 @@ function updateAllRankingDisplays() {
             });
 
             if (btnPrev) btnPrev.classList.add('hidden');
-            if (btnNext) if (totalPages > 1) btnNext.classList.remove('hidden'); else btnNext.classList.add('hidden');
+            if (btnNext) {
+                if (totalPages > 1) {
+                    btnNext.classList.remove('hidden');
+                    btnNext.style.display = 'flex';
+                } else {
+                    btnNext.classList.add('hidden');
+                    btnNext.style.display = 'none';
+                }
+            }
 
         } else {
             // Pages 2-4: Extended View (List Only)
@@ -1264,8 +1286,19 @@ function updateAllRankingDisplays() {
                 globalRankingList.appendChild(row);
             });
 
-            if (btnPrev) btnPrev.classList.remove('hidden');
-            if (btnNext) if (currentRankingPage < totalPages) btnNext.classList.remove('hidden'); else btnNext.classList.add('hidden');
+            if (btnPrev) {
+                btnPrev.classList.remove('hidden');
+                btnPrev.style.display = 'flex';
+            }
+            if (btnNext) {
+                if (currentRankingPage < totalPages) {
+                    btnNext.classList.remove('hidden');
+                    btnNext.style.display = 'flex';
+                } else {
+                    btnNext.classList.add('hidden');
+                    btnNext.style.display = 'none';
+                }
+            }
         }
     }
 }

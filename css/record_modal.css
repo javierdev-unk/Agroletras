@@ -127,6 +127,8 @@
     align-items: center;
     justify-content: center;
     font-family: var(--font-main);
+    padding: 0;
+    line-height: 1;
 }
 
 .arrow-btn:hover {
@@ -141,8 +143,12 @@
 }
 
 .arrow-btn.arrow-up,
-.arrow-btn.arrow-down {
+.arrow-btn.arrow-down,
+.arrow-btn.arrow-left,
+.arrow-btn.arrow-right {
     width: 50px;
+    height: 50px;
+    min-width: 50px;
 }
 
 /* Información del Récord Batido */

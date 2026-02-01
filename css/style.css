@@ -1,4 +1,4 @@
-.hidden {
+﻿.hidden {
     display: none !important;
 }
 
@@ -58,9 +58,9 @@ textarea {
 body {
     font-family: var(--font-main);
     background-image: url('../assets/images/fondo_navegador.png');
-    /* Ajustes para textura de césped (Pixel Art) */
+    /* Ajustes para textura de cÃ©sped (Pixel Art) */
     background-size: 512px;
-    /* Tamaño del patrón para que se vean los píxeles */
+    /* TamaÃ±o del patrÃ³n para que se vean los pÃ­xeles */
     background-position: top left;
     background-attachment: fixed;
     background-repeat: repeat;
@@ -273,6 +273,7 @@ button {
     gap: 1rem;
     width: 100%;
     max-width: 500px;
+    margin: 0 auto;
 }
 
 .btn-level {
@@ -445,7 +446,7 @@ select {
 
 .game-container {
     display: flex;
-    gap: 2rem;
+    gap: 1rem;
     width: 100%;
     justify-content: center;
     align-items: flex-start;
@@ -465,7 +466,7 @@ select {
     box-shadow: 0 10px 0 var(--brown-dark);
     position: relative;
     padding-top: 2rem;
-    margin-bottom: 1rem;
+    margin: 0;
 }
 
 .top-global-banner {
@@ -567,7 +568,7 @@ select {
     order: 2;
     flex-shrink: 0;
     /* Prevent flex shrinking */
-    margin: 0 auto;
+    margin: 0;
     /* Center in parent if needed */
 }
 
@@ -644,6 +645,7 @@ select {
     order: 3;
     max-height: 600px;
     overflow-y: auto;
+    margin: 0;
 }
 
 /* Word list size variations */
@@ -766,6 +768,10 @@ select {
     width: 100%;
     max-height: 400px;
     overflow-y: auto;
+    overflow-x: hidden;
+    position: relative;
+    padding-bottom: 60px;
+    /* Space for fixed pagination */
 }
 
 .ranking-table {
@@ -1776,7 +1782,7 @@ input:checked+.slider:before {
     width: 80px;
 }
 
-/* Información del Récord Batido */
+/* InformaciÃ³n del RÃ©cord Batido */
 .record-info {
     padding: 1.5rem;
     background: rgba(255, 255, 255, 0.7);
@@ -1822,7 +1828,7 @@ input:checked+.slider:before {
     font-weight: bold;
 }
 
-/* Botones de Acción */
+/* Botones de AcciÃ³n */
 .record-actions {
     display: flex;
     justify-content: space-around;
@@ -1872,7 +1878,7 @@ input:checked+.slider:before {
     text-align: center;
 }
 
-/* Animación de entrada del modal */
+/* AnimaciÃ³n de entrada del modal */
 @keyframes recordModalSlideIn {
     from {
         opacity: 0;
@@ -1922,4 +1928,52 @@ input:checked+.slider:before {
     .btn-record-action {
         width: 100%;
     }
+}
+
+/* Ranking Pagination */
+.ranking-nav {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.5rem;
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--bg-cream);
+    border-top: 3px dashed var(--brown-dark);
+    z-index: 5;
+}
+
+.btn-nav {
+    width: 50px;
+    height: 50px;
+    background: linear-gradient(135deg, #4CAF50, #45a049);
+    border: 4px solid var(--brown-dark);
+    border-radius: 12px;
+    color: white;
+    font-size: 1.5rem;
+    cursor: pointer;
+    box-shadow: 0 4px 0 var(--brown-dark);
+    transition: all 0.1s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 50px;
+}
+
+.btn-nav:hover {
+    background: linear-gradient(135deg, #45a049, #3d8b40);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 0 var(--brown-dark);
+}
+
+.btn-nav:active {
+    transform: translateY(2px);
+    box-shadow: 0 2px 0 var(--brown-dark);
+}
+
+#btn-prev-page {
+    margin-right: auto;
 }
