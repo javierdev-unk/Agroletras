@@ -59,8 +59,37 @@ const ui = {
     btnResume: document.getElementById('btn-resume'),
     btnRestartGame: document.getElementById('btn-restart-game'),
     btnPauseSettings: document.getElementById('btn-pause-settings'),
-    btnQuit: document.getElementById('btn-quit')
+    btnQuit: document.getElementById('btn-quit'),
+    btnFullscreen: document.getElementById('btn-fullscreen')
 };
+
+// Fullscreen Logic
+ui.btnFullscreen.addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(err => {
+            console.error(`Error attempting to enable full-screen mode: ${err.message} (${err.name})`);
+        });
+    } else {
+        if (document.exitFullscreen) {
+            document.exitFullscreen();
+        }
+    }
+});
+
+// Update Fullscreen Icon
+document.addEventListener('fullscreenchange', () => {
+    if (document.fullscreenElement) {
+        ui.btnFullscreen.textContent = '✕'; // O símbolo de contraer (flechas hacia adentro o X como pidió el usuario)
+        // Aunque el usuario pidió algo como flechas hacia adentro, usaré una X o ⛶ invertido si es posible.
+        // El usuario mencionó: "Estado 2 (Full): Al estar en pantalla completa, el icono debe cambiar inmediatamente al símbolo de 'Contraer' (similar a ✖ o flechas hacia adentro)."
+        ui.btnFullscreen.textContent = '⛶'; // Expandir es ⛶, Contraer podria ser algo mas pequeño o una X. 
+        // Releyendo: "Estado 1 (Normal): Debe mostrar el símbolo de 'Expandir' (similar al icono ⛶)."
+        // "Estado 2 (Full): [...] al símbolo de 'Contraer' (similar a ✖ o flechas hacia adentro)."
+        ui.btnFullscreen.textContent = '✖';
+    } else {
+        ui.btnFullscreen.textContent = '⛶';
+    }
+});
 
 let customSession = {
     active: false,
@@ -155,57 +184,56 @@ function showAILoading(isVisible) {
     }
 }
 
-// Responsive Scaling Logic
-// Responsive Scaling Logic
-function adjustScale() {
-    const app = document.getElementById('app');
-    if (!app) return;
+// Responsive Scaling Logic - DISABLED (usando CSS responsive en su lugar)
+// function adjustScale() {
+//     const app = document.getElementById('app');
+//     if (!app) return;
+// 
+//     const baseWidth = 1300;
+//     const baseHeight = 800;
+//     const padding = 20;
+// 
+//     // Use visualViewport if available for better mobile support
+//     let availableWidth = window.innerWidth;
+//     let availableHeight = window.innerHeight;
+// 
+//     if (window.visualViewport) {
+//         availableWidth = window.visualViewport.width;
+//         availableHeight = window.visualViewport.height;
+//     }
+// 
+//     const width = availableWidth - padding;
+//     const height = availableHeight - padding;
+// 
+//     const scaleX = width / baseWidth;
+//     const scaleY = height / baseHeight;
+// 
+//     // Use the smaller scale to fit entirely
+//     let scale = Math.min(scaleX, scaleY);
+// 
+//     // Limit max scale to avoid pixelation if desired, or remove to fill large screens
+//     // scale = Math.min(scale, 1.2); 
+// 
+//     // Apply scale and ensure centering
+//     app.style.transform = `translate(-50%, -50%) scale(${scale})`;
+// 
+//     // Explicitly set top/left if using visualViewport to handle potential shifts (though fixed css handles most)
+//     if (window.visualViewport) {
+//         // On some devices, viewport offset might be needed if not using position: fixed properly
+//         // But with position: fixed and top: 50% left: 50%, it should stay centered relative to the layout viewport
+//         // We force a redraw/recalc just in case
+//         app.style.top = '50%';
+//         app.style.left = '50%';
+//     }
+// }
 
-    const baseWidth = 1300;
-    const baseHeight = 800;
-    const padding = 20;
-
-    // Use visualViewport if available for better mobile support
-    let availableWidth = window.innerWidth;
-    let availableHeight = window.innerHeight;
-
-    if (window.visualViewport) {
-        availableWidth = window.visualViewport.width;
-        availableHeight = window.visualViewport.height;
-    }
-
-    const width = availableWidth - padding;
-    const height = availableHeight - padding;
-
-    const scaleX = width / baseWidth;
-    const scaleY = height / baseHeight;
-
-    // Use the smaller scale to fit entirely
-    let scale = Math.min(scaleX, scaleY);
-
-    // Limit max scale to avoid pixelation if desired, or remove to fill large screens
-    // scale = Math.min(scale, 1.2); 
-
-    // Apply scale and ensure centering
-    app.style.transform = `translate(-50%, -50%) scale(${scale})`;
-
-    // Explicitly set top/left if using visualViewport to handle potential shifts (though fixed css handles most)
-    if (window.visualViewport) {
-        // On some devices, viewport offset might be needed if not using position: fixed properly
-        // But with position: fixed and top: 50% left: 50%, it should stay centered relative to the layout viewport
-        // We force a redraw/recalc just in case
-        app.style.top = '50%';
-        app.style.left = '50%';
-    }
-}
-
-// Global Event Listeners
-window.addEventListener('resize', adjustScale);
-window.addEventListener('load', adjustScale);
-if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', adjustScale);
-    window.visualViewport.addEventListener('scroll', adjustScale); // Handle scroll too just in case
-}
+// Global Event Listeners - DISABLED (usando CSS responsive)
+// window.addEventListener('resize', adjustScale);
+// window.addEventListener('load', adjustScale);
+// if (window.visualViewport) {
+//     window.visualViewport.addEventListener('resize', adjustScale);
+//     window.visualViewport.addEventListener('scroll', adjustScale); // Handle scroll too just in case
+// }
 
 // Global Click Sound
 document.addEventListener('click', (e) => {
@@ -1247,15 +1275,16 @@ function updateAllRankingDisplays() {
         globalPodium.innerHTML = '';
         globalRankingList.innerHTML = '';
 
-        const itemsPerPage = 5;
-        const totalPages = Math.ceil(top20.length / itemsPerPage);
+        const page1Items = 5; // Top 1-5 en la primera página
+        const itemsPerPage = 6; // 6 registros en las páginas siguientes (ej. 6-11)
+        const totalPages = top20.length <= page1Items ? 1 : 1 + Math.ceil((top20.length - page1Items) / itemsPerPage);
 
         if (currentRankingPage === 1) {
             // Page 1: Top 5 (1-3 in Podium, 4-5 in List)
             globalPodium.classList.remove('hidden');
             globalRankingList.classList.remove('extended-view');
 
-            top20.slice(0, 5).forEach((player, index) => {
+            top20.slice(0, page1Items).forEach((player, index) => {
                 const rank = index + 1;
                 if (rank <= 3) {
                     const step = document.createElement('div');
@@ -1295,7 +1324,7 @@ function updateAllRankingDisplays() {
             globalPodium.classList.add('hidden');
             globalRankingList.classList.add('extended-view');
 
-            const startIdx = (currentRankingPage - 1) * itemsPerPage;
+            const startIdx = page1Items + (currentRankingPage - 2) * itemsPerPage;
             const endIdx = startIdx + itemsPerPage;
             const pageItems = top20.slice(startIdx, endIdx);
 
@@ -1433,3 +1462,45 @@ function initDevTools() {
 
 // Iniciar herramientas de desarrollo
 initDevTools();
+
+// ========================================
+// ORIENTATION CHANGE AUTO-PAUSE
+// ========================================
+
+let wasAutoPaused = false; // Track if game was auto-paused by orientation change
+
+function handleOrientationChange() {
+    const isNarrowScreen = window.innerWidth <= 900;
+    const isLandscape = window.matchMedia('(orientation: landscape)').matches;
+    const isGameActive = screens.game && screens.game.classList.contains('active');
+
+    // Only auto-pause on narrow screens in landscape mode during active gameplay
+    if (isNarrowScreen && isLandscape && isGameActive && currentGame && !isPaused) {
+        // Auto-pause the game
+        wasAutoPaused = true;
+        isPaused = true;
+        currentGame.pauseTimer();
+        console.log('Game auto-paused due to landscape orientation');
+    }
+    // Resume when returning to portrait (only if it was auto-paused)
+    else if (wasAutoPaused && !isLandscape && isGameActive && currentGame && isPaused) {
+        // Auto-resume the game
+        wasAutoPaused = false;
+        isPaused = false;
+        currentGame.resumeTimer();
+        console.log('Game auto-resumed on portrait orientation');
+    }
+}
+
+// Listen for orientation changes
+window.addEventListener('orientationchange', handleOrientationChange);
+window.addEventListener('resize', handleOrientationChange);
+
+// Also listen to matchMedia for more reliable orientation detection
+const landscapeQuery = window.matchMedia('(orientation: landscape)');
+if (landscapeQuery.addEventListener) {
+    landscapeQuery.addEventListener('change', handleOrientationChange);
+} else {
+    // Fallback for older browsers
+    landscapeQuery.addListener(handleOrientationChange);
+}

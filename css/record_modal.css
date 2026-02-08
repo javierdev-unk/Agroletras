@@ -265,8 +265,8 @@
 @media (max-width: 768px) {
     .record-modal-content {
         width: 95%;
-        padding: 1.2rem;
-        transform: scale(1);
+        padding: 0.9rem;
+        transform: scale(0.78);
         /* Reset scale for mobile and use width instead */
     }
 
