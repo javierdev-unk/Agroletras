@@ -79,13 +79,7 @@ ui.btnFullscreen.addEventListener('click', () => {
 // Update Fullscreen Icon
 document.addEventListener('fullscreenchange', () => {
     if (document.fullscreenElement) {
-        ui.btnFullscreen.textContent = '✕'; // O símbolo de contraer (flechas hacia adentro o X como pidió el usuario)
-        // Aunque el usuario pidió algo como flechas hacia adentro, usaré una X o ⛶ invertido si es posible.
-        // El usuario mencionó: "Estado 2 (Full): Al estar en pantalla completa, el icono debe cambiar inmediatamente al símbolo de 'Contraer' (similar a ✖ o flechas hacia adentro)."
-        ui.btnFullscreen.textContent = '⛶'; // Expandir es ⛶, Contraer podria ser algo mas pequeño o una X. 
-        // Releyendo: "Estado 1 (Normal): Debe mostrar el símbolo de 'Expandir' (similar al icono ⛶)."
-        // "Estado 2 (Full): [...] al símbolo de 'Contraer' (similar a ✖ o flechas hacia adentro)."
-        ui.btnFullscreen.textContent = '✖';
+        ui.btnFullscreen.innerHTML = '<span class="material-symbols-outlined">fullscreen_exit</span>';
     } else {
         ui.btnFullscreen.textContent = '⛶';
     }
@@ -704,8 +698,13 @@ async function startGame(config, showCountdown = false) {
     const appElement = document.getElementById('app');
     if (config.gridSize >= 15) {
         appElement.classList.add('expert-mode');
+        appElement.classList.remove('hard-mode');
+    } else if (config.gridSize === 12) {
+        appElement.classList.add('hard-mode');
+        appElement.classList.remove('expert-mode');
     } else {
         appElement.classList.remove('expert-mode');
+        appElement.classList.remove('hard-mode');
     }
 
     // Clear previous grid
