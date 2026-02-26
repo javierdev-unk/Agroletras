@@ -231,6 +231,11 @@ const ADVENTURE_POOLS = {
     ]
 };
 
+// Helper to detect narrow screens (mobile portrait)
+function isNarrowScreen() {
+    return window.innerWidth <= 900;
+}
+
 const LEVEL_CONFIGS = {
     // Educational & Adventure use the same difficulty keys now
     facil: { gridSize: 8, wordCount: 6, directions: ['horizontal', 'vertical'] },
@@ -256,36 +261,58 @@ function getLevelData(difficulty, levelNumber, mode = 'educational', academicLev
         }
     }
 
-    // 2. Clave única para guardar progreso en LocalStorage
-    // Ejemplo: 'history_adventure_dificil' o 'history_primaria_facil'
-    const storageKey = mode === 'adventure'
-        ? `agroletras_history_${mode}_${difficulty}`
-        : `agroletras_history_${academicLevel}_${difficulty}`;
+    let selectedWords;
+    const narrow = isNarrowScreen();
 
-    // 3. Obtener historial de palabras ya jugadas
-    let playedWords = JSON.parse(localStorage.getItem(storageKey) || '[]');
+    // Palabras fijas por nivel en aventura/educativo para TODAS las pantallas
+    if (mode === 'adventure' || mode === 'educational') {
+        // Crear seed determinístico basado en modo + dificultad + nivel + nivel académico
+        const seedStr = `${mode}_${difficulty}_${academicLevel}_${levelNumber}`;
+        let seedNum = 0;
+        for (let i = 0; i < seedStr.length; i++) {
+            seedNum = seedNum * 31 + seedStr.charCodeAt(i);
+        }
+        const rng = new SeededRandom(Math.abs(seedNum));
 
-    // 4. Filtrar el pool para dejar solo las NO jugadas
-    let availableWords = fullPool.filter(word => !playedWords.includes(word));
+        // Barajar con SeededRandom para resultado determinístico
+        const poolCopy = [...fullPool];
+        for (let i = poolCopy.length - 1; i > 0; i--) {
+            const j = Math.floor(rng.next() * (i + 1));
+            [poolCopy[i], poolCopy[j]] = [poolCopy[j], poolCopy[i]];
+        }
 
-    // 5. Lógica de "Baraja Agotada": Si no alcanzan las palabras, reiniciamos el historial
-    if (availableWords.length < config.wordCount) {
-        console.log(`Pool agotado para ${storageKey}. Reiniciando ciclo.`);
-        playedWords = []; // Limpiamos memoria
-        availableWords = [...fullPool]; // Restauramos todo el pool
-        localStorage.setItem(storageKey, JSON.stringify([]));
+        // Cada nivel toma un segmento distinto del pool barajado
+        // Para que no se repitan entre niveles, usamos offset por nivel
+        const offset = ((levelNumber - 1) * config.wordCount) % poolCopy.length;
+        selectedWords = [];
+        for (let i = 0; i < config.wordCount; i++) {
+            selectedWords.push(poolCopy[(offset + i) % poolCopy.length]);
+        }
+    } else {
+        // Comportamiento original: selección aleatoria con historial
+        const storageKey = mode === 'adventure'
+            ? `agroletras_history_${mode}_${difficulty}`
+            : `agroletras_history_${academicLevel}_${difficulty}`;
+
+        let playedWords = JSON.parse(localStorage.getItem(storageKey) || '[]');
+        let availableWords = fullPool.filter(word => !playedWords.includes(word));
+
+        if (availableWords.length < config.wordCount) {
+            console.log(`Pool agotado para ${storageKey}. Reiniciando ciclo.`);
+            playedWords = [];
+            availableWords = [...fullPool];
+            localStorage.setItem(storageKey, JSON.stringify([]));
+        }
+
+        const shuffled = [...availableWords].sort(() => 0.5 - Math.random());
+        selectedWords = shuffled.slice(0, config.wordCount);
+
+        const newHistory = [...playedWords, ...selectedWords];
+        localStorage.setItem(storageKey, JSON.stringify(newHistory));
     }
 
-    // 6. Selección Aleatoria de las palabras disponibles
-    // Usamos Math.random() real para que sea impredecible y no dependa del número de nivel fijo
-    const shuffled = [...availableWords].sort(() => 0.5 - Math.random());
-    const selectedWords = shuffled.slice(0, config.wordCount);
-
-    // 7. Guardar las nuevas palabras en el historial para no repetirlas la próxima vez
-    const newHistory = [...playedWords, ...selectedWords];
-    localStorage.setItem(storageKey, JSON.stringify(newHistory));
-
-    return {
+    // Expert grid rectangular en pantallas angostas: 15 filas x 13 columnas
+    const result = {
         gridSize: config.gridSize,
         words: selectedWords,
         directions: config.directions,
@@ -294,6 +321,13 @@ function getLevelData(difficulty, levelNumber, mode = 'educational', academicLev
         mode: mode,
         academicLevel: academicLevel
     };
+
+    if (narrow && difficulty === 'experto') {
+        result.gridRows = 15;
+        result.gridCols = 12;
+    }
+
+    return result;
 }
 
 // Lógica de Generación Dinámica para Modo Clasificación
@@ -359,7 +393,7 @@ function getRankedLevelData() {
     // Mapeo de config basado en nivel jerárquico (direcciones permitidas)
     const configBase = LEVEL_CONFIGS[maxDifficulty];
 
-    return {
+    const result = {
         gridSize: gridSize,
         words: selectedWords.map(w => w.text), // Solo pasar los textos
         directions: configBase.directions,
@@ -367,5 +401,13 @@ function getRankedLevelData() {
         difficulty: maxDifficulty, // Para referencia
         mode: 'ranking'
     };
+
+    // Expert grid rectangular en pantallas angostas
+    if (isNarrowScreen() && maxDifficulty === 'experto') {
+        result.gridRows = 15;
+        result.gridCols = 12;
+    }
+
+    return result;
 }
 

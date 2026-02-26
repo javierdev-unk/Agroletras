@@ -297,6 +297,13 @@
                     </div>
                     <div class="settings-group">
                         <label class="switch-container">
+                            <span>Activar Lupa (Zoom)</span>
+                            <input type="checkbox" id="toggle-zoom" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div class="settings-group">
+                        <label class="switch-container">
                             <span>Música de Fondo</span>
                             <input type="checkbox" id="toggle-music" checked>
                             <span class="slider"></span>
@@ -345,6 +352,9 @@
                     <p id="fact-text">Aquí va el dato curioso...</p>
                 </div>
             </div>
+
+            <!-- Magnifying Glass for Narrow Screens -->
+            <div id="magnifying-glass" class="hidden"></div>
 
             <!-- Fullscreen Button -->
             <button id="btn-fullscreen" class="btn-fullscreen">⛶</button>

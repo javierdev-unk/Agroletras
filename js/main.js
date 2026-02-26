@@ -52,6 +52,7 @@ const ui = {
     volumeBg: document.getElementById('volume-bg'),
     volumeSfx: document.getElementById('volume-sfx'),
     toggleFacts: document.getElementById('toggle-facts'),
+    toggleZoom: document.getElementById('toggle-zoom'),
     topGlobalBody: document.getElementById('top-global-body'),
     topGlobalContainer: document.querySelector('.top-global-container'),
     pauseModal: document.getElementById('pause-modal'),
@@ -60,7 +61,8 @@ const ui = {
     btnRestartGame: document.getElementById('btn-restart-game'),
     btnPauseSettings: document.getElementById('btn-pause-settings'),
     btnQuit: document.getElementById('btn-quit'),
-    btnFullscreen: document.getElementById('btn-fullscreen')
+    btnFullscreen: document.getElementById('btn-fullscreen'),
+    magnifyingGlass: document.getElementById('magnifying-glass')
 };
 
 // Fullscreen Logic
@@ -630,6 +632,31 @@ async function generateNextCustomLevel(showCountdown = false) {
             minTimer
         ]);
 
+        // Override grid sizes based on local difficulty settings to ensure responsiveness
+        const narrow = window.innerWidth <= 900;
+        if (customSession.difficulty === 'experto') {
+            config.gridSize = 15;
+            if (narrow) {
+                config.gridRows = 15;
+                config.gridCols = 12;
+            } else {
+                config.gridRows = 15;
+                config.gridCols = 15;
+            }
+        } else if (customSession.difficulty === 'dificil') {
+            config.gridSize = 12;
+            config.gridRows = 12;
+            config.gridCols = 12;
+        } else if (customSession.difficulty === 'medio') {
+            config.gridSize = 10;
+            config.gridRows = 10;
+            config.gridCols = 10;
+        } else { // facil
+            config.gridSize = 8;
+            config.gridRows = 8;
+            config.gridCols = 8;
+        }
+
         currentDifficulty = null;
         currentAICache = config; // Save to cache for restarts
 
@@ -699,44 +726,45 @@ async function startGame(config, showCountdown = false) {
     if (config.gridSize >= 15) {
         appElement.classList.add('expert-mode');
         appElement.classList.remove('hard-mode');
+        // Add narrow class for rectangular expert grid
+        if (config.gridCols && config.gridCols !== config.gridSize) {
+            appElement.classList.add('expert-narrow');
+        } else {
+            appElement.classList.remove('expert-narrow');
+        }
     } else if (config.gridSize === 12) {
         appElement.classList.add('hard-mode');
         appElement.classList.remove('expert-mode');
+        appElement.classList.remove('expert-narrow');
     } else {
         appElement.classList.remove('expert-mode');
         appElement.classList.remove('hard-mode');
+        appElement.classList.remove('expert-narrow');
     }
 
     // Clear previous grid
     ui.grid.innerHTML = '';
-    ui.grid.style.gridTemplateColumns = `repeat(${config.gridSize}, 1fr)`;
+    const gridCols = config.gridCols || config.gridSize;
+    const gridRows = config.gridRows || config.gridSize;
+    ui.grid.style.gridTemplateColumns = `repeat(${gridCols}, 1fr)`;
     // Ensure rows are also explicit to maintain structure
-    ui.grid.style.gridTemplateRows = `repeat(${config.gridSize}, 1fr)`;
+    ui.grid.style.gridTemplateRows = `repeat(${gridRows}, 1fr)`;
 
-    // Apply size classes to grid and word-list (only for non-custom modes)
-    if (!customSession.active) {
-        const sizeClass = `size-${config.gridSize}`;
-        let gridClasses = `grid ${sizeClass}`;
-        let wordListClasses = `word-list-container ${sizeClass}`;
+    // Apply size classes to grid and word-list
+    const sizeClass = `size-${config.gridSize}`;
+    let gridClasses = `grid ${sizeClass}`;
+    let wordListClasses = `word-list-container ${sizeClass}`;
 
-        // Add ranking-mode class if in ranking mode
-        if (currentMode === 'ranking') {
-            gridClasses += ' ranking-mode';
-            wordListClasses += ' ranking-mode';
-        }
+    // Add ranking-mode class if in ranking mode
+    if (currentMode === 'ranking') {
+        gridClasses += ' ranking-mode';
+        wordListClasses += ' ranking-mode';
+    }
 
-        ui.grid.className = gridClasses;
-        ui.wordListContainer = document.querySelector('.word-list-container');
-        if (ui.wordListContainer) {
-            ui.wordListContainer.className = wordListClasses;
-        }
-    } else {
-        // For custom AI mode, don't apply size classes
-        ui.grid.className = 'grid';
-        ui.wordListContainer = document.querySelector('.word-list-container');
-        if (ui.wordListContainer) {
-            ui.wordListContainer.className = 'word-list-container';
-        }
+    ui.grid.className = gridClasses;
+    ui.wordListContainer = document.querySelector('.word-list-container');
+    if (ui.wordListContainer) {
+        ui.wordListContainer.className = wordListClasses;
     }
 
     // Update level number display
@@ -824,8 +852,89 @@ function showFact(word) {
     ui.factModal.classList.remove('hidden');
 }
 
+function updateMagnifyingGlass(event, cellElement) {
+    if (!ui.magnifyingGlass || !settings.enableZoom) return;
+
+    if (!cellElement || !cellElement.classList.contains('cell')) {
+        ui.magnifyingGlass.classList.add('hidden');
+        return;
+    }
+
+    const letter = cellElement.textContent;
+    ui.magnifyingGlass.textContent = letter;
+    ui.magnifyingGlass.classList.remove('hidden');
+
+    // Dynamic Positioning Logic
+    const yTarget = event.touches ? event.touches[0].clientY : event.clientY;
+    const xTarget = event.touches ? event.touches[0].clientX : event.clientX;
+    const screenHeight = window.innerHeight;
+
+    // If pressing lower half of screen, show above. If upper, show below.
+    // Offset by enough pixels so finger doesn't hide it
+    const yOffset = (yTarget > screenHeight / 2) ? -100 : 100;
+
+    ui.magnifyingGlass.style.top = `${yTarget + yOffset}px`;
+    ui.magnifyingGlass.style.left = `${xTarget}px`;
+}
+
+function hideMagnifyingGlass() {
+    if (ui.magnifyingGlass) {
+        ui.magnifyingGlass.classList.add('hidden');
+    }
+}
+
 function renderGrid(grid) {
     ui.grid.innerHTML = '';
+
+    // Use named functions for global listeners to avoid duplicates
+    if (!ui.grid._hasTouchMove) {
+        ui.grid.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const element = document.elementFromPoint(touch.clientX, touch.clientY);
+            if (element && element.classList.contains('cell')) {
+                const r = parseInt(element.dataset.row);
+                const c = parseInt(element.dataset.col);
+                currentGame.handleInputMove(r, c);
+                updateMagnifyingGlass(e, element);
+            } else {
+                hideMagnifyingGlass();
+            }
+        }, { passive: false });
+
+        ui.grid.addEventListener('mousemove', (e) => {
+            if (currentGame && currentGame.isSelecting) {
+                const element = document.elementFromPoint(e.clientX, e.clientY);
+                if (element && element.classList.contains('cell')) {
+                    const r = parseInt(element.dataset.row);
+                    const c = parseInt(element.dataset.col);
+                    currentGame.handleInputMove(r, c);
+                    updateMagnifyingGlass(e, element);
+                } else {
+                    hideMagnifyingGlass();
+                }
+            }
+        });
+
+        ui.grid._hasTouchMove = true;
+    }
+
+    if (!document._hasGlobalEnds) {
+        document.addEventListener('mouseup', () => {
+            if (currentGame) currentGame.handleInputEnd();
+            hideMagnifyingGlass();
+        });
+        document.addEventListener('touchend', () => {
+            if (currentGame) currentGame.handleInputEnd();
+            hideMagnifyingGlass();
+        });
+        document.addEventListener('touchcancel', () => {
+            if (currentGame) currentGame.handleInputEnd();
+            hideMagnifyingGlass();
+        });
+        document._hasGlobalEnds = true;
+    }
+
     grid.forEach((row, rIndex) => {
         row.forEach((cell, cIndex) => {
             const div = document.createElement('div');
@@ -835,34 +944,27 @@ function renderGrid(grid) {
             div.textContent = cell;
 
             // Mouse events
-            div.addEventListener('mousedown', () => currentGame.handleInputStart(rIndex, cIndex));
-            div.addEventListener('mouseenter', () => currentGame.handleInputMove(rIndex, cIndex));
+            div.addEventListener('mousedown', (e) => {
+                currentGame.handleInputStart(rIndex, cIndex);
+                updateMagnifyingGlass(e, div);
+            });
+            div.addEventListener('mouseenter', (e) => {
+                currentGame.handleInputMove(rIndex, cIndex);
+                if (currentGame && currentGame.isSelecting) {
+                    updateMagnifyingGlass(e, div);
+                }
+            });
 
             // Touch events
             div.addEventListener('touchstart', (e) => {
                 e.preventDefault();
                 currentGame.handleInputStart(rIndex, cIndex);
+                updateMagnifyingGlass(e, div);
             }, { passive: false });
 
             ui.grid.appendChild(div);
         });
     });
-
-    // Global touchmove to handle dragging across cells
-    ui.grid.addEventListener('touchmove', (e) => {
-        e.preventDefault();
-        const touch = e.touches[0];
-        const element = document.elementFromPoint(touch.clientX, touch.clientY);
-        if (element && element.classList.contains('cell')) {
-            const r = parseInt(element.dataset.row);
-            const c = parseInt(element.dataset.col);
-            currentGame.handleInputMove(r, c);
-        }
-    }, { passive: false });
-
-    // Global end listeners
-    document.addEventListener('mouseup', () => currentGame.handleInputEnd());
-    document.addEventListener('touchend', () => currentGame.handleInputEnd());
 }
 
 function renderWordList(words, foundWords) {
@@ -903,52 +1005,57 @@ function markFoundCells(cells) {
 
 // Settings Logic
 let settings = {
-    showTimer: true,
+    timerEnabled: true,
     musicEnabled: true,
-    bgVolume: 0.5,
+    musicVolume: 0.5, // Changed from bgVolume
     sfxVolume: 0.5,
     sfxEnabled: true,
-    showFacts: true
+    showFacts: true,
+    enableZoom: true
 };
 
-// Load settings
-const savedSettings = localStorage.getItem('agroletras_settings');
-if (savedSettings) {
-    settings = JSON.parse(savedSettings);
-    ui.toggleTimer.checked = settings.showTimer;
-    ui.toggleMusic.checked = settings.musicEnabled;
+function loadSettings() {
+    const saved = localStorage.getItem('agroletras_settings');
+    if (saved) {
+        settings = { ...settings, ...JSON.parse(saved) };
+    }
 
-    // New settings defaults if not present
-    if (settings.bgVolume === undefined) settings.bgVolume = 0.5;
-    if (settings.sfxVolume === undefined) settings.sfxVolume = 0.5;
-    if (settings.sfxEnabled === undefined) settings.sfxEnabled = true;
-    if (settings.showFacts === undefined) settings.showFacts = true;
+    if (ui.toggleTimer) ui.toggleTimer.checked = settings.timerEnabled;
+    if (ui.toggleMusic) ui.toggleMusic.checked = settings.musicEnabled;
+    if (ui.volumeBg) ui.volumeBg.value = settings.musicVolume; // Assuming slider value is 0-1
+    if (ui.volumeSfx) ui.volumeSfx.value = settings.sfxVolume; // Assuming slider value is 0-1
+    if (ui.toggleFacts) ui.toggleFacts.checked = settings.showFacts;
+    if (ui.toggleZoom) ui.toggleZoom.checked = settings.enableZoom;
 
-    ui.volumeBg.value = settings.bgVolume;
-    ui.volumeSfx.value = settings.sfxVolume;
-    ui.toggleFacts.checked = settings.showFacts;
-
-    const toggleSfxEl = document.getElementById('toggle-sfx');
-    if (toggleSfxEl) toggleSfxEl.checked = settings.sfxEnabled;
-
-    updateSliderBackground(ui.volumeBg);
-    updateSliderBackground(ui.volumeSfx);
+    // Apply initial slider backgrounds
+    if (ui.volumeBg) updateSliderBackground(ui.volumeBg);
+    if (ui.volumeSfx) updateSliderBackground(ui.volumeSfx);
 
     // Show/hide volume sliders based on initial toggle states
-    if (!settings.musicEnabled) {
-        ui.volumeBg.classList.add('hidden');
+    if (ui.volumeBg) {
+        if (!settings.musicEnabled) {
+            ui.volumeBg.classList.add('hidden');
+        } else {
+            ui.volumeBg.classList.remove('hidden');
+        }
     }
-    if (!settings.sfxEnabled) {
-        ui.volumeSfx.classList.add('hidden');
+    if (ui.volumeSfx) {
+        if (!settings.sfxEnabled) {
+            ui.volumeSfx.classList.add('hidden');
+        } else {
+            ui.volumeSfx.classList.remove('hidden');
+        }
     }
 
-    applySettings();
-} else {
     applySettings();
 }
 
+// Initial load of settings
+loadSettings();
+
+
 function applySettings() {
-    if (settings.showTimer) {
+    if (settings.timerEnabled) { // Changed from showTimer
         ui.timerContainer.classList.remove('hidden');
         ui.finalTimeContainer.classList.remove('hidden');
     } else {
@@ -956,7 +1063,7 @@ function applySettings() {
         ui.finalTimeContainer.classList.add('hidden');
     }
 
-    ui.bgMusic.volume = settings.bgVolume;
+    ui.bgMusic.volume = settings.musicVolume; // Changed from bgVolume
     SoundManager.setVolume(settings.sfxVolume);
     SoundManager.enabled = settings.sfxEnabled;
 
@@ -1006,7 +1113,7 @@ if (btnChangeName) {
 }
 
 ui.toggleTimer.addEventListener('change', () => {
-    settings.showTimer = ui.toggleTimer.checked;
+    settings.timerEnabled = ui.toggleTimer.checked; // Changed from showTimer
     saveSettings();
     applySettings();
 });
@@ -1040,7 +1147,7 @@ if (toggleSfx) {
 }
 
 ui.volumeBg.addEventListener('input', () => {
-    settings.bgVolume = parseFloat(ui.volumeBg.value);
+    settings.musicVolume = parseFloat(ui.volumeBg.value); // Changed from bgVolume
     updateSliderBackground(ui.volumeBg);
     saveSettings();
     applySettings();
@@ -1061,6 +1168,11 @@ function updateSliderBackground(slider) {
 
 ui.toggleFacts.addEventListener('change', () => {
     settings.showFacts = ui.toggleFacts.checked;
+    saveSettings();
+});
+
+ui.toggleZoom.addEventListener('change', () => {
+    settings.enableZoom = ui.toggleZoom.checked;
     saveSettings();
 });
 

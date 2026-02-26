@@ -18,8 +18,10 @@ class Game {
     }
 
     start() {
+        const rows = this.config.gridRows || this.config.gridSize;
+        const cols = this.config.gridCols || this.config.gridSize;
         const generator = new GridGenerator(
-            this.config.gridSize,
+            { rows, cols },
             this.config.words,
             this.config.directions
         );
