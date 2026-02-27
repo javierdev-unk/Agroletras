@@ -62,6 +62,7 @@ const ui = {
     btnPauseSettings: document.getElementById('btn-pause-settings'),
     btnQuit: document.getElementById('btn-quit'),
     btnFullscreen: document.getElementById('btn-fullscreen'),
+    btnCenterGrid: document.getElementById('btn-center-grid'),
     magnifyingGlass: document.getElementById('magnifying-glass')
 };
 
@@ -86,6 +87,64 @@ document.addEventListener('fullscreenchange', () => {
         ui.btnFullscreen.textContent = '⛶';
     }
 });
+
+// Center Grid Logic
+if (ui.btnCenterGrid) {
+    ui.btnCenterGrid.addEventListener('click', () => {
+        if (ui.grid) {
+            ui.grid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    });
+
+    let overlapRAF;
+    const throttledOverlapCheck = () => {
+        if (overlapRAF) cancelAnimationFrame(overlapRAF);
+        overlapRAF = requestAnimationFrame(checkButtonOverlap);
+    };
+
+    window.addEventListener('scroll', throttledOverlapCheck);
+    window.addEventListener('resize', throttledOverlapCheck);
+
+    // Initial and periodic checks for dynamic cases
+    setInterval(checkButtonOverlap, 500);
+}
+
+function checkButtonOverlap() {
+    if (!ui.btnCenterGrid || !ui.grid || screens.game.classList.contains('hidden')) return;
+
+    // Use stable coordinates for the button to avoid "flickering loop" caused by transform: scale
+    // The button is fixed at right: 20px, bottom: 80px with size 50x50px
+    const btnWidth = 50;
+    const btnHeight = 50;
+    const rightOffset = 20;
+    const bottomOffset = 80;
+
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+
+    const btnRect = {
+        right: vw - rightOffset,
+        left: vw - rightOffset - btnWidth,
+        bottom: vh - bottomOffset,
+        top: vh - bottomOffset - btnHeight
+    };
+
+    const gridRect = ui.grid.getBoundingClientRect();
+
+    // Check intersection
+    const isOverlapping = !(
+        btnRect.right < gridRect.left ||
+        btnRect.left > gridRect.right ||
+        btnRect.bottom < gridRect.top ||
+        btnRect.top > gridRect.bottom
+    );
+
+    if (isOverlapping) {
+        ui.btnCenterGrid.classList.add('hidden-overlap');
+    } else {
+        ui.btnCenterGrid.classList.remove('hidden-overlap');
+    }
+}
 
 let customSession = {
     active: false,
@@ -798,6 +857,10 @@ async function startGame(config, showCountdown = false) {
 function updateUI(state) {
     if (state.grid) {
         renderGrid(state.grid);
+        // Desaparecer botón si traslapa al renderizar
+        if (typeof checkButtonOverlap === 'function') {
+            checkButtonOverlap();
+        }
     }
 
     if (state.words) {

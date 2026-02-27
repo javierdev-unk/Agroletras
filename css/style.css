@@ -1200,6 +1200,55 @@ select {
     box-shadow: 0 2px 0 var(--brown-dark);
 }
 
+.btn-center-grid {
+    display: none;
+    /* Hidden by default */
+    position: fixed;
+    bottom: 80px;
+    /* 20px + 50px + 10px */
+    right: 20px;
+    background: var(--bg-cream);
+    border: 3px solid var(--brown-dark);
+    border-radius: 12px;
+    width: 50px;
+    height: 50px;
+    color: var(--brown-dark);
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    z-index: 1000;
+    box-shadow: 0 4px 0 var(--brown-dark);
+    transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    will-change: opacity, transform;
+}
+
+.btn-center-grid.hidden-overlap {
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.5);
+}
+
+.btn-center-grid:hover {
+    transform: scale(1.1);
+    background: white;
+}
+
+.btn-center-grid:active {
+    transform: translateY(2px);
+    box-shadow: 0 2px 0 var(--brown-dark);
+}
+
+@media (max-width: 900px) {
+    .btn-center-grid {
+        display: flex;
+    }
+
+    /* Ocultar el botón de centrar cuando hay un modal visible */
+    #app:has(.modal:not(.hidden)) .btn-center-grid {
+        display: none !important;
+    }
+}
+
 .modal {
     position: absolute;
     top: 0;
